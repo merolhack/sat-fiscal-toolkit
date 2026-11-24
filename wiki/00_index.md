@@ -19,6 +19,18 @@ Bienvenido a la base de conocimiento modular de **`sat-fiscal-toolkit`**. Este d
 
 ---
 
+## 🔗 Integración Canónica con Gemini Notebook
+
+- **Cuaderno Oficial:** `SAT Fiscal Toolkit`
+- **URL Canónica:** `https://notebook.google.com/notebook/435c9e9d-043d-4be8-b175-2f179b116dbd`
+- **UUID:** `435c9e9d-043d-4be8-b175-2f179b116dbd`
+- **Library ID MCP:** `sat-fiscal-toolkit`
+- **Fuente Compilada:** `SAT-FISCAL-TOOLKIT-LLM-WIKI-MASTER.md`
+- **Script de Sincronización:** `scripts/sync-wiki-to-notebook.mjs` (`npm run wiki:sync-notebook:if-changed`)
+- **Regla Obligatoria:** Ejecutar sincronización al finalizar cada commit y push (ver `AGENTS.md`).
+
+---
+
 ## 📌 Reglas de Mantenimiento Modular
 
 1. **Cero Monolitos:** Cada tema específico debe contar con su propio archivo markdown.

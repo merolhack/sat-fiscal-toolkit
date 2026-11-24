@@ -1,0 +1,7 @@
+.git
+data/
+wiki/
+scripts/
+web/node_modules
+web/.next
+*.md

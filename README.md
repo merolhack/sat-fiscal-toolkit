@@ -58,7 +58,48 @@ sat-fiscal-toolkit/
 
 ---
 
-## 🛠️ Requisitos Previos e Instalación
+## 🌐 Aplicación Web Oficial (100% Client-Side)
+
+Puedes utilizar la versión interactiva directamente en tu navegador sin instalar dependencias:
+👉 **[https://merolhack.github.io/sat-fiscal-toolkit/](https://merolhack.github.io/sat-fiscal-toolkit/)**
+
+- **Privacidad Total:** Todos los comprobantes XML, archivos ZIP y saldos acumulados se procesan en la memoria local de tu navegador (`localStorage`). Ningún dato fiscal sale a servidores externos.
+
+---
+
+## 📥 Consulta de Declaraciones Previas en el SAT y Generación de Reportes
+
+Para que el arrastre acumulativo de ISR (Art. 106 LISR) y saldos a favor de IVA funcione de forma continua:
+
+### 1. ¿Cómo descargar declaraciones anteriores desde el Portal del SAT?
+1. Ingresa a **[sat.gob.mx](https://www.sat.gob.mx) ➔ Declaraciones ➔ Presenta tus pagos provisionales o definitivos**.
+2. Autentícate con tu RFC y Contraseña o e.firma.
+3. En el menú interior, dirígete a **Consultas ➔ Impresión de Acuses** (o *Consulta de la Declaración*).
+4. Selecciona el **Ejercicio** (ej. `2026`), periodicidad **Mensual** y tipo **Todas** (o busca por tu Número de Operación de 12 dígitos).
+5. Descarga tu **Acuse Oficial (PDF)** y haz clic en **Ver Declaración** para consultar los importes exactos declarados.
+
+### 2. ¿Cómo generar tu archivo `Declaracion_Fiscal_YYYY_MM.md` si no lo tienes?
+- **Opción A (Con XMLs / ZIPs):** En la aplicación web, selecciona el mes previo que deseas reconstruir, sube los ZIPs de emitidas y recibidas, y pulsa **"Reporte Markdown"**. Obtendrás el archivo oficial `Declaracion_Fiscal_YYYY_MM.md`.
+- **Opción B (Desde las cifras de tu Acuse):** Ve a la pestaña **Saldos Acumulados**, captura tus 5 importes acumulados del mes anterior y pulsa **"Exportar Respaldo (.json)"**. Se descargará tu perfil `sat_perfil_fiscal.json`.
+- **Arrastre en 1 Clic:** En tu siguiente mes, en la pestaña *Saldos Acumulados*, pulsa **"Subir .md o .json"** y selecciona tu archivo previo. El sistema auto-rellenará todos los saldos de arranque.
+
+---
+
+## 🐳 Ejecución de Pruebas BDD con Docker
+
+El proyecto incluye soporte Docker para ejecutar la suite completa de pruebas unitarias y de comportamiento (BDD) en un entorno reproducible y aislado:
+
+```bash
+# Construir la imagen de pruebas
+docker build -t sat-fiscal-toolkit-bdd .
+
+# Ejecutar las pruebas BDD automatizadas
+docker run --rm sat-fiscal-toolkit-bdd
+```
+
+---
+
+## 🛠️ Requisitos Previos e Instalación en Python
 
 ### 1. Clonar el repositorio
 ```bash

@@ -91,6 +91,39 @@ describe('Feature: Declaración y Auditoría Fiscal Client-Side (User Journey BD
       expect(stored).toBeTruthy();
       expect(JSON.parse(stored!).previousIncome).toBe(150000);
     });
+
+    it('When el usuario accede a "Saldos Acumulados", Then se visualizan los controles de importación automática (.md / .json), exportación de respaldo y borrado seguro', async () => {
+      const user = userEvent.setup();
+      render(<Home />);
+
+      await user.click(screen.getByRole('button', { name: /Saldos Acumulados/i }));
+
+      // Valida presencia de controles
+      expect(screen.getByText(/Cargar Saldos de Periodo Previo \(Automático\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Subir \.md o \.json/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Exportar Respaldo \(\.json\)/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Borrar Datos/i })).toBeInTheDocument();
+      expect(screen.getByText(/Privacidad 100% Client-Side/i)).toBeInTheDocument();
+    });
+
+    it('When el usuario hace clic en la guía de recuperación SAT, Then se despliegan las instrucciones paso a paso para obtener acuses y generar el markdown previo', async () => {
+      const user = userEvent.setup();
+      render(<Home />);
+
+      await user.click(screen.getByRole('button', { name: /Saldos Acumulados/i }));
+
+      // Guía colapsable
+      const guideToggle = screen.getByRole('button', { name: /¿Cómo obtener tus declaraciones anteriores en el SAT/i });
+      expect(guideToggle).toBeInTheDocument();
+
+      // Abrir la guía
+      await user.click(guideToggle);
+
+      expect(screen.getByText(/Consulta y Descarga en el Portal del SAT/i)).toBeInTheDocument();
+      expect(screen.getByText(/Opción A: Con XMLs \/ ZIPs/i)).toBeInTheDocument();
+      expect(screen.getByText(/Opción B: Desde las cifras de tu Acuse/i)).toBeInTheDocument();
+      expect(screen.getByText(/Arrastre Automático al Mes Actual/i)).toBeInTheDocument();
+    });
   });
 
   describe('Escenario 4: Auditoría y Reclasificación Dinámica de Deducciones', () => {

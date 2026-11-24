@@ -1,0 +1,20 @@
+{
+  "name": "sat-fiscal-toolkit",
+  "version": "1.0.0",
+  "description": "Herramienta técnica de procesamiento, auditoría y cálculo fiscal para CFDIs del SAT",
+  "type": "module",
+  "scripts": {
+    "wiki:sync-notebook": "node scripts/sync-wiki-to-notebook.mjs",
+    "wiki:sync-notebook:if-changed": "node scripts/sync-wiki-to-notebook.mjs --if-changed",
+    "notebook:purge": "node scripts/purge-failed-notebook-sources.mjs"
+  },
+  "keywords": [
+    "sat",
+    "cfdi",
+    "fiscal",
+    "tax",
+    "mexico"
+  ],
+  "author": "Lenin Meza",
+  "license": "ISC"
+}

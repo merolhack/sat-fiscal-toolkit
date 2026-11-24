@@ -38,7 +38,7 @@ Todo agente o modelo que opere en este repositorio **DEBE CUMPLIR ESTRICTAMENTE*
 - **Ciclo de Vida de Tareas (Protocolo de 3 Fases):**
   1. **FASE 1: LECTURA PREVIA (Read-First):** Consultar obligatoriamente los documentos pertinentes de `wiki/` antes de generar propuestas o código.
   2. **FASE 2: EJECUCIÓN:** Desarrollar código modular, tipado (`mypy`), documentado en español y testeable con fixtures sintéticos.
-  3. **FASE 3: ACTUALIZACIÓN MODULAR (Write-Back):** Si se añade una regla fiscal, nuevo esquema CFDI o se toma una decisión técnica, actualizar el documento temático específico de `wiki/` correspondiente.
+  3. **FASE 3: ACTUALIZACIÓN MODULAR (Write-Back) Y SINCRONIZACIÓN:** Si se añade una regla fiscal, nuevo esquema CFDI o se toma una decisión técnica, actualizar el documento temático específico de `wiki/` correspondiente. Al realizar commit y push, sincronizar indefectiblemente con Gemini Notebook.
 
 ### 4. 🌐 Convención de Idioma y Nomenclatura en Inglés
 - **Estructura, Código y Scripts en Inglés:** Todo el código fuente (`src/`), nombres de scripts (`scripts/process_month.py`), funciones, clases, nombres de directorios de datos (`data/{year}/{month}/issued/`, `data/{year}/{month}/received/`, `summary/`, `zips/`, `xml/`) y reportes finales (`data/outputs/{year}/{month}/monthly_tax_declaration_{year}_{month}.md`) deben estar redactados y nombrados en **Inglés**.
@@ -50,6 +50,19 @@ Todo agente o modelo que opere en este repositorio **DEBE CUMPLIR ESTRICTAMENTE*
   find . -name "*Zone.Identifier*" -type f -delete
   ```
 - **Prohibición:** Ningún commit debe contener metadatos `Zone.Identifier`.
+
+### 6. 🔄 Sincronización Obligatoria con Gemini Notebook (Post-Push)
+- **Cuaderno Oficial:** `SAT Fiscal Toolkit`
+- **Notebook URL:** `https://notebook.google.com/notebook/435c9e9d-043d-4be8-b175-2f179b116dbd`
+- **Notebook UUID:** `435c9e9d-043d-4be8-b175-2f179b116dbd`
+- **ID de Biblioteca en `notebooklm-mcp`:** `sat-fiscal-toolkit`
+- **Fuente Maestra Compilada:** `SAT-FISCAL-TOOLKIT-LLM-WIKI-MASTER.md`
+- **Regla Estricta e Inviolable:** Inmediatamente después de ejecutar cualquier `git commit` y `git push` hacia el repositorio remoto que modifique o incorpore archivos en `wiki/`, `AGENTS.md` o `README.md`, el agente o desarrollador **DEBE ejecutar obligatoriamente**:
+  ```bash
+  npm run wiki:sync-notebook:if-changed
+  ```
+  *(o directamente `node scripts/sync-wiki-to-notebook.mjs --if-changed`)*
+- **Prohibición de Ingesta Fragmentada:** Queda estrictamente prohibido invocar `add_source` omitiendo `"type": "text"`. La sincronización siempre debe gestionarse a través del script centralizado `scripts/sync-wiki-to-notebook.mjs` para compilar la wiki completa en una única fuente canónica y evitar fragmentación o fuentes fallidas.
 
 ---
 

@@ -20,7 +20,12 @@ import {
   Info,
   ExternalLink,
   Globe,
-  Building2
+  Building2,
+  Trash2,
+  Upload,
+  HelpCircle,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { CFDIInvoice, MonthlyTaxSummary } from '../lib/types';
 import { extractCFDIsFromZip, parseMultipleXMLFiles } from '../lib/zipExtractor';
@@ -32,9 +37,11 @@ import {
 import { 
   loadHistoricalBalances, 
   saveHistoricalBalances, 
+  clearHistoricalBalances,
   DEFAULT_BALANCES_2026 
 } from '../lib/storage';
 import { exportWorkpaperExcel, exportMarkdownReport, downloadTextFile } from '../lib/reportExporter';
+import { parseBalanceFile, exportBalancesJson } from '../lib/balanceImporter';
 
 export default function Home() {
   const [year, setYear] = useState<number>(2026);
@@ -44,6 +51,8 @@ export default function Home() {
   // Historical balances
   const [historical, setHistorical] = useState<HistoricalBalances>(DEFAULT_BALANCES_2026);
   const [isEditingBalances, setIsEditingBalances] = useState(false);
+  const [balanceImportStatus, setBalanceImportStatus] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
+  const [showHistoricalHelp, setShowHistoricalHelp] = useState<boolean>(false);
 
   // Invoices state
   const [issuedInvoices, setIssuedInvoices] = useState<CFDIInvoice[]>([]);
@@ -156,6 +165,65 @@ export default function Home() {
     e.preventDefault();
     saveHistoricalBalances(historical);
     setIsEditingBalances(false);
+    setBalanceImportStatus({
+      type: 'success',
+      message: 'Saldos guardados correctamente en el almacenamiento local de tu navegador.'
+    });
+  };
+
+  // Import balances from previous .md or .json file
+  const handleImportBalanceFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const file = files[0];
+
+    try {
+      const text = await file.text();
+      const result = parseBalanceFile(text, file.name);
+      setHistorical(result.balances);
+      saveHistoricalBalances(result.balances);
+
+      let msg = `¡Saldos cargados exitosamente desde "${file.name}"!`;
+      if (result.metadata.detectedMonth && result.metadata.detectedYear) {
+        const mName = monthNames[result.metadata.detectedMonth - 1] || `Mes ${result.metadata.detectedMonth}`;
+        msg += ` Arrastre acumulado correspondiente a ${mName} ${result.metadata.detectedYear}.`;
+      }
+      setBalanceImportStatus({ type: 'success', message: msg });
+    } catch (err) {
+      console.error('Error importing balance file:', err);
+      setBalanceImportStatus({
+        type: 'error',
+        message: 'No se pudo procesar el archivo. Asegúrate de subir un reporte Markdown (.md) de Declaración Fiscal o un archivo JSON válido.'
+      });
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  // Export balances as JSON profile
+  const handleExportBalanceJson = () => {
+    const jsonStr = exportBalancesJson(historical, year, month);
+    downloadTextFile(
+      jsonStr,
+      `sat_perfil_fiscal_${year}_${String(month).padStart(2, '0')}.json`,
+      'application/json;charset=utf-8;'
+    );
+    setBalanceImportStatus({
+      type: 'info',
+      message: `Perfil fiscal descargado como sat_perfil_fiscal_${year}_${String(month).padStart(2, '0')}.json`
+    });
+  };
+
+  // Clear balances from browser storage
+  const handleClearBalances = () => {
+    if (typeof window !== 'undefined' && window.confirm('¿Deseas restablecer y eliminar todos los saldos locales de tu navegador?')) {
+      clearHistoricalBalances();
+      setHistorical(DEFAULT_BALANCES_2026);
+      setBalanceImportStatus({
+        type: 'info',
+        message: 'Saldos eliminados del navegador. Valores restablecidos a 0.00.'
+      });
+    }
   };
 
   const monthNames = [
@@ -791,14 +859,153 @@ export default function Home() {
         {/* Tab 5: Configuracion de Saldos Acumulados */}
         {activeTab === 'settings' && (
           <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm max-w-3xl mx-auto space-y-6">
-            <div className="border-b border-slate-100 pb-4">
-              <h3 className="text-lg font-bold text-slate-900">Saldos Acumulados Anteriores (Enero - Mes Previo)</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Estos valores provienen de tus declaraciones previas presentadas ante el SAT y son indispensables para calcular el ISR acumulativo (Art. 106 LISR) y el acreditamiento de saldos a favor de IVA.
-              </p>
+            <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Saldos Acumulados Anteriores (Enero - Mes Previo)</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Valores indispensables para determinar el ISR acumulativo (Art. 106 LISR) y el acreditamiento de saldo a favor de IVA.
+                </p>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={handleExportBalanceJson}
+                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-sm"
+                  title="Exportar respaldo de saldos en archivo JSON"
+                >
+                  <Download className="h-3.5 w-3.5 text-slate-500" />
+                  <span>Exportar Respaldo (.json)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearBalances}
+                  className="inline-flex items-center space-x-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 text-rose-600 bg-rose-50/50 hover:bg-rose-100/60 transition-colors"
+                  title="Borrar saldos almacenados en este navegador"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Borrar Datos</span>
+                </button>
+              </div>
             </div>
 
-            <form onSubmit={handleSaveBalances} className="space-y-4">
+            {/* Aviso de Privacidad y Seguridad Local */}
+            <div className="bg-blue-50/70 border border-blue-200 rounded-lg p-3 flex items-start space-x-3 text-xs text-blue-900">
+              <ShieldCheck className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Privacidad 100% Client-Side:</span> Tus saldos y facturas residen exclusivamente en la memoria local de tu navegador (<code className="bg-blue-100 px-1 py-0.5 rounded font-mono">localStorage</code>). Ningún dato fiscal o XML sale a internet ni se almacena en servidores externos.
+              </div>
+            </div>
+
+            {/* Carga Automática de Saldos de Mes Previo */}
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                    <Upload className="h-4 w-4 text-blue-600" />
+                    <span>Cargar Saldos de Periodo Previo (Automático)</span>
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Sube el reporte Markdown de tu mes anterior (<code className="font-mono text-slate-600">Declaracion_Fiscal_YYYY_MM.md</code>) o un archivo JSON para transferir los acumulados automáticamente.
+                  </p>
+                </div>
+
+                <label className="cursor-pointer inline-flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-all shadow-sm flex-shrink-0">
+                  <UploadCloud className="h-4 w-4" />
+                  <span>Subir .md o .json</span>
+                  <input
+                    type="file"
+                    accept=".md,.json"
+                    onChange={handleImportBalanceFile}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {balanceImportStatus && (
+                <div className={`mt-3 p-2.5 rounded-lg text-xs flex items-center space-x-2 ${
+                  balanceImportStatus.type === 'success' 
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
+                    : balanceImportStatus.type === 'error'
+                    ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                    : 'bg-blue-50 text-blue-800 border border-blue-200'
+                }`}>
+                  {balanceImportStatus.type === 'success' && <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />}
+                  {balanceImportStatus.type === 'error' && <AlertTriangle className="h-4 w-4 text-rose-600 flex-shrink-0" />}
+                  {balanceImportStatus.type === 'info' && <Info className="h-4 w-4 text-blue-600 flex-shrink-0" />}
+                  <span>{balanceImportStatus.message}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Guía Explicativa de Recuperación y Generación de Markdown */}
+            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
+              <button
+                type="button"
+                onClick={() => setShowHistoricalHelp(!showHistoricalHelp)}
+                className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-slate-100/80 transition-colors text-left"
+              >
+                <div className="flex items-center space-x-2 text-sm font-bold text-slate-800">
+                  <HelpCircle className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                  <span>¿Cómo obtener tus declaraciones anteriores en el SAT o generar tu reporte Markdown previo?</span>
+                </div>
+                {showHistoricalHelp ? (
+                  <ChevronUp className="h-4 w-4 text-slate-500 flex-shrink-0" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-slate-500 flex-shrink-0" />
+                )}
+              </button>
+
+              {showHistoricalHelp && (
+                <div className="p-4 space-y-4 text-xs text-slate-600 border-t border-slate-200 bg-white leading-relaxed">
+                  <div>
+                    <h5 className="font-bold text-slate-900 mb-1 flex items-center space-x-1.5">
+                      <span>1. Consulta y Descarga en el Portal del SAT</span>
+                    </h5>
+                    <ul className="list-disc list-inside space-y-1 text-slate-600 pl-1">
+                      <li>Ingresa a <span className="font-semibold text-slate-800">sat.gob.mx ➔ Declaraciones ➔ Presenta tus pagos provisionales o definitivos</span>.</li>
+                      <li>En el menú superior interior, haz clic en <span className="font-semibold text-slate-800">Consultas ➔ Impresión de Acuses</span> (o *Consulta de la Declaración*).</li>
+                      <li>Selecciona el ejercicio (ej. 2026), periodicidad mensual y descarga el <span className="font-semibold text-slate-800">Acuse Oficial (PDF)</span> y haz clic en <span className="font-semibold text-slate-800">Ver Declaración</span> para ver las cifras enviadas.</li>
+                    </ul>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-3">
+                    <h5 className="font-bold text-slate-900 mb-1">
+                      2. ¿Cómo generar tu archivo Declaracion_Fiscal_YYYY_MM.md si no lo tienes?
+                    </h5>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+                      <div className="p-3 bg-blue-50/60 rounded-lg border border-blue-100">
+                        <span className="font-bold text-blue-900 block mb-1">Opción A: Con XMLs / ZIPs</span>
+                        <p className="text-slate-600">
+                          Selecciona en el selector superior el mes previo que deseas reconstruir, sube los ZIPs de emitidas y recibidas de ese mes, y pulsa <strong>"Reporte Markdown"</strong>. ¡Se generará tu archivo oficial al instante!
+                        </p>
+                      </div>
+                      <div className="p-3 bg-emerald-50/60 rounded-lg border border-emerald-100">
+                        <span className="font-bold text-emerald-900 block mb-1">Opción B: Desde las cifras de tu Acuse</span>
+                        <p className="text-slate-600">
+                          Captura en el formulario de abajo los 5 importes acumulados de tu acuse previo y pulsa <strong>"Exportar Respaldo (.json)"</strong>. Podrás usar ese archivo en cualquier momento para auto-rellenar los saldos.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-3">
+                    <h5 className="font-bold text-slate-900 mb-1">
+                      3. Arrastre Automático al Mes Actual
+                    </h5>
+                    <p className="text-slate-600">
+                      Una vez que tengas tu archivo <code className="font-mono text-blue-700 bg-blue-50 px-1 py-0.5 rounded">.md</code> o <code className="font-mono text-blue-700 bg-blue-50 px-1 py-0.5 rounded">.json</code>, solo pulsa el botón <strong>"Subir .md o .json"</strong> arriba. El sistema calculará automáticamente el arrastre acumulado de ingresos, deducciones, retenciones y saldo a favor de IVA.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Formulario de Ajuste Manual */}
+            <form onSubmit={handleSaveBalances} className="space-y-4 pt-2">
+              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Captura / Edición Manual de Saldos Acumulados
+              </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
@@ -872,7 +1079,7 @@ export default function Home() {
                   onClick={() => setHistorical(DEFAULT_BALANCES_2026)}
                   className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                 >
-                  Restablecer Valores Predeterminados
+                  Restablecer Ceros
                 </button>
                 <button
                   type="submit"

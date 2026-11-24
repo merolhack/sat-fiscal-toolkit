@@ -1,8 +1,59 @@
-# 07 — Guía Práctica de Llenado en el Portal del SAT (`sat-fiscal-toolkit`)
+# 07 — Guía Práctica de Llenado y Consulta en el Portal del SAT (`sat-fiscal-toolkit`)
 
-Esta guía estandariza el procedimiento universal paso a paso para presentar la declaración mensual provisional y definitiva de impuestos federales ante el SAT para personas físicas en el régimen de **Actividad Empresarial y Servicios Profesionales**.
+Esta guía estandariza el procedimiento universal paso a paso para presentar la declaración mensual provisional y definitiva de impuestos federales ante el SAT para personas físicas en el régimen de **Actividad Empresarial y Servicios Profesionales**, así como la recuperación de declaraciones y acuses históricos de meses anteriores.
 
-Los valores cuantitativos específicos cambian mes con mes, por lo que esta guía documenta la lógica de mapeo entre los reportes generados por `sat-fiscal-toolkit` (`monthly_tax_declaration_YYYY_MM.md`) y las pantallas/ventanas emergentes del portal del SAT.
+Los valores cuantitativos específicos cambian mes con mes, por lo que esta guía documenta la lógica de mapeo entre los reportes generados por `sat-fiscal-toolkit` (`Declaracion_Fiscal_YYYY_MM.md` / `monthly_tax_declaration_YYYY_MM.md`) y las pantallas/ventanas emergentes del portal del SAT.
+
+---
+
+## 🔍 Procedimiento para Consultar y Descargar Declaraciones y Acuses Previos en el SAT
+
+Si necesitas consultar lo que declaraste en meses pasados o descargar tus comprobantes oficiales para alimentar el control de saldos acumulados de este proyecto:
+
+### 1. Acceso a Consultas
+1. Ingresa a **[sat.gob.mx](https://www.sat.gob.mx) ➔ Declaraciones ➔ Presenta tus pagos provisionales o definitivos de personas físicas**.
+2. Autentícate con tu **RFC** y **Contraseña** o tu **e.firma** (`.cer`, `.key` y contraseña).
+3. En la barra de menú interior del aplicativo, dirígete a:
+   - **Consultas ➔ Impresión de Acuses**, o
+   - **Consultas ➔ Consulta de la Declaración**.
+
+### 2. Parámetros de Búsqueda
+- **Ejercicio:** Selecciona el año a consultar (ej. `2026` o `2025`).
+- **Periodicidad:** `Mensual`.
+- **Tipo de Declaración:** `Todas` (Normal o Complementaria).
+- *(Opcional)* Si cuentas con el **Número de Operación** de 12 dígitos (por ejemplo, el de tu acuse de Febrero o Septiembre), ingrésalo en el campo correspondiente para abrir directamente ese registro.
+
+### 3. Descarga y Respaldo
+- **Acuse Oficial (PDF):** Da clic en el ícono de PDF. Contiene la fecha oficial de recepción, el Número de Operación y el sello digital del SAT.
+- **Detalle de Cifras Enviadas:** Haz clic en **Ver Declaración** para obtener el desglose completo de ingresos cobrados, deducciones capturadas, retenciones declaradas e impuestos pagados.
+- Guarda tus acuses en el repositorio bajo la convención:
+  `data/outputs/YYYY/MM/Acuse.<RFC>.<Periodo>.<Ejercicio>.pdf`
+
+---
+
+## 📄 ¿Cómo Generar tu Reporte Markdown (`Declaracion_Fiscal_YYYY_MM.md`) si no lo tienes?
+
+Si comienzas a utilizar `sat-fiscal-toolkit` a mitad de año y necesitas el archivo de arrastre para tu siguiente mes:
+
+### Opción A: Reconstrucción con Facturas XML / ZIP (Recomendada)
+1. Descarga del SAT los archivos `.zip` de facturas emitidas y recibidas del mes que deseas reconstruir (*Recuperar descargas de CFDI*).
+2. Entra a la aplicación web ([https://merolhack.github.io/sat-fiscal-toolkit/](https://merolhack.github.io/sat-fiscal-toolkit/)).
+3. Selecciona el año y mes anterior (ej. Mes 9 - Septiembre).
+4. Sube los archivos ZIP en las secciones de Emitidas y Recibidas.
+5. Haz clic en **"Reporte Markdown"**.
+6. Se descargará de inmediato tu archivo canónico `Declaracion_Fiscal_YYYY_MM.md`.
+
+### Opción B: Exportación Directa de Perfil Fiscal (.json) desde tu Acuse
+Si no tienes los XML antiguos a la mano y solo cuentas con los totales de tu acuse o declaración anterior:
+1. En la aplicación web, dirígete a la pestaña **Saldos Acumulados**.
+2. Captura los 5 valores acumulados que constan en tu acuse:
+   - Ingresos Acumulados Anteriores
+   - Deducciones Acumuladas Anteriores
+   - Retenciones ISR Acumuladas Previas
+   - Pagos Provisionales ISR Previos
+   - Saldo a Favor de IVA Anterior Acreditable
+3. Haz clic en **"Exportar Respaldo (.json)"**.
+4. ¡Listo! Se descargará tu archivo `sat_perfil_fiscal_YYYY_MM.json`, el cual podrás subir en cualquier momento para auto-rellenar los saldos de arranque en meses futuros.
 
 ---
 

@@ -1,0 +1,8 @@
+services:
+  bdd-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: npm test
+    environment:
+      - CI=true

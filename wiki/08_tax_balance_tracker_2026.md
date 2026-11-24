@@ -1,52 +1,55 @@
-# 08 — Bitácora y Control de Saldos Fiscales Acumulados 2026 (`sat-fiscal-toolkit`)
+# 08 — Plantilla de Control y Arrastre de Saldos Fiscales Acumulados (`sat-fiscal-toolkit`)
 
-**Contribuyente:** LENIN JOSE MEZA ZARCO  
-**RFC:** `MEZL860614DB0`  
+**Contribuyente de Ejemplo:** CONTRIBUYENTE EJEMPLO  
+**RFC Genérico:** `XAXX010101000`  
 **Régimen:** Personas Físicas con Actividades Empresariales y Servicios Profesionales  
 **Ejercicio Fiscal:** 2026  
 
-Este documento registra la evolución histórica oficial mes con mes de los ingresos, deducciones, retenciones y saldos a favor para garantizar la continuidad exacta en los cálculos de pagos provisionales de ISR (Art. 106 LISR) y acreditamientos de IVA.
+Este documento ilustra la metodología oficial de control mes con mes para los ingresos, deducciones, retenciones y saldos a favor conforme a la Ley del Impuesto sobre la Renta (LISR Art. 106) y la Ley del Impuesto al Valor Agregado (LIVA Art. 1-B y 5).
+
+> **Nota de Privacidad y Open Source:**  
+> Por seguridad y confidencialidad fiscal, los saldos y números de operación reales del contribuyente se resguardan de forma privada en el almacenamiento local (`localStorage` de la aplicación web o `data/private/balances.json` en local) y nunca se suben al repositorio público.
 
 ---
 
-## 📈 1. Tabla Maestra de Acumulados Mensuales 2026
+## 📈 1. Estructura de la Tabla Maestra de Acumulados (Ejemplo Ilustrativo)
 
 | Periodo | Ingresos del Mes (PUE) | Ingresos Acumulados | Deducciones del Mes (PUE) | Deducciones Acumuladas | Base Gravable Acumulada | ISR Causado Acumulado | Retenciones ISR Acumuladas | Pagos Prov. Previos | ISR Pagado en el Mes | Saldo a Favor IVA del Mes | Saldo a Favor IVA Acumulado | Núm. de Operación SAT | Estatus |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Ene-Ago** | — | $110,361 | — | $88,173 | $22,188 | — | $8,623 | — | $592 | — | $5,326.00 | *Varios* | ✅ Presentado |
-| **09 (Sep)** | $3,017 | $113,378 | $6,608 | $94,781 | $18,597 | $850 | $8,623 | $592 | **$0** | **$574.00** | **$5,900.00** | `262440271315` | ✅ Presentado |
-| **10 (Oct)** | *Por procesar* | *Base: $113,378* | *Por procesar* | *Base: $94,781* | *Pendiente* | *Pendiente* | *Base: $8,623* | *Base: $592* | *Pendiente* | *Pendiente* | *Base: $5,900.00* | *Pendiente* | ⏳ En espera |
+| **Ene-Ago** | — | $100,000 | — | $80,000 | $20,000 | — | $8,000 | $500 | — | — | $5,000.00 | *Ejemplo* | ✅ Presentado |
+| **09 (Sep)** | $3,000 | $103,000 | $6,000 | $86,000 | $17,000 | $800 | $8,000 | $500 | **$0** | **$500.00** | **$5,500.00** | `260000000001` | ✅ Presentado |
+| **10 (Oct)** | $3,000 | $106,000 | $10,000 | $96,000 | $10,000 | $300 | $8,000 | $500 | **$0** | **$1,200.00** | **$6,700.00** | `260000000002` | ✅ Presentado |
+| **11 (Nov)** | *Por procesar* | *Base: $106,000* | *Por procesar* | *Base: $96,000* | *Pendiente* | *Pendiente* | *Base: $8,000* | *Base: $500* | *Pendiente* | *Pendiente* | *Base: $6,700.00* | *Pendiente* | ⏳ En espera |
 
 ---
 
-## 🎯 2. Parámetros Oficiales de Arranque para Octubre 2026
+## 🎯 2. Cómo Configurar y Transferir tus Propios Saldos
 
-Al ejecutar el script de procesamiento para el mes de **Octubre 2026** (`scripts/procesar_cfdi_mes.py --year 2026 --month 10`), los parámetros iniciales de arrastre serán:
+Cualquier usuario de la herramienta puede gestionar sus saldos con total privacidad de tres formas:
 
-```bash
-python3 scripts/procesar_cfdi_mes.py \
-  --year 2026 \
-  --month 10 \
-  --prev-income 113378.00 \
-  --prev-deductions 94781.00 \
-  --prev-ret-isr 8623.00 \
-  --prev-payments 592.00 \
-  --prev-vat-favorable 5900.00
-```
+1. **En la Aplicación Web (`https://merolhack.github.io/sat-fiscal-toolkit/`):**
+   - Ir a la pestaña **Saldos Acumulados**.
+   - **Opción Recomendada (1-Clic):** En la sección "Cargar Saldos de Periodo Previo", arrastra o selecciona el archivo Markdown generado en el mes anterior (`Declaracion_Fiscal_YYYY_MM.md`) o un respaldo JSON previo (`sat_perfil_fiscal.json`).
+     - El motor de la app (`balanceImporter.ts`) detecta automáticamente:
+       - `Total Ingresos Acumulados al Periodo` → Se convierte en `Ingresos Acumulados Anteriores`.
+       - `Total Deducciones Acumuladas` → Se convierte en `Deducciones Acumuladas Anteriores`.
+       - `Retenciones ISR Personas Morales (Acumuladas)` → Se convierte en `Retenciones ISR Acumuladas Previas`.
+       - `Pagos Provisionales de ISR Previos` + `ISR a Pagar del Mes` → Se convierte en `Pagos Provisionales ISR Previos`.
+       - `Saldo a Favor de IVA Remanente para Siguiente Mes` → Se convierte en `Saldo a Favor de IVA Anterior Acreditable`.
+   - **Respaldo Portátil:** Puedes hacer clic en **Exportar Respaldo (.json)** para guardar tu perfil fiscal en tu computadora y trasladarlo a otros navegadores o dispositivos.
+   - **Borrado Seguro:** Puedes hacer clic en **Borrar Datos** para purgar el `localStorage` local en cualquier momento.
+   - **Captura Manual:** Si es tu primer mes del año, puedes capturar los importes manualmente y hacer clic en **Guardar en Navegador** (100% en `localStorage` del cliente).
 
-### Detalle de Saldos para Octubre:
-1. **Ingresos acumulados base (Ene - Sep):** **$113,378.00 MXN**.
-2. **Deducciones autorizadas acumuladas base (Ene - Sep):** **$94,781.00 MXN**.
-3. **Retenciones de ISR acumuladas disponibles:** **$8,623.00 MXN** (con remanente no utilizado frente al impuesto acumulado de $8,365.00 MXN).
-4. **Pagos provisionales de ISR acumulados previos:** **$592.00 MXN** (efectuado en febrero 2026, acuse Op. `262790094270`).
-5. **Saldo a Favor de IVA total disponible para acreditar:** **$5,900.00 MXN** ($5,326.00 arrastrado de Ene-Ago + $574.00 generado y declarado en Septiembre).
-
----
-
-## 📑 3. Historial de Acuses Oficiales de Recepción SAT
-
-| Ejercicio / Periodo | Tipo | Fecha Presentación | Folio / Núm. Operación | Archivo de Respaldo |
-| :--- | :--- | :---: | :---: | :--- |
-| **Anual 2025** | Normal | — | `266990009396` | Pérdidas fiscales anteriores agotadas en cero. |
-| **2026 - Febrero** | Normal | — | `262790094270` | Respaldo del pago provisional de ISR por $592.00 MXN. |
-| **2026 - Septiembre** | Normal | 15/10/2026 22:06 | `262440271315` | [Acuse.MEZL860614DB0.38.2026.pdf](file://wsl$/Ubuntu-20.04/home/merolhack/fl/sat-fiscal-toolkit/data/outputs/2026/09/Acuse.MEZL860614DB0.38.2026.pdf) (ISR: $0, IVA a favor: $574). |
+2. **Por CLI en Python:**
+   - Crear el archivo privado local `data/private/balances.json` (el cual está protegido en `.gitignore` para no subirse jamás a GitHub).
+   - O pasar los parámetros por banderas de comando:
+     ```bash
+     python3 scripts/procesar_cfdi_mes.py \
+       --year 2026 \
+       --month 11 \
+       --prev-income 106000.00 \
+       --prev-deductions 96000.00 \
+       --prev-ret-isr 8000.00 \
+       --prev-payments 500.00 \
+       --prev-vat-favorable 6700.00
+     ```

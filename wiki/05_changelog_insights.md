@@ -6,6 +6,29 @@ Registro cronológico de decisiones arquitectónicas, aprendizajes técnicos y r
 
 ## 📅 Historial de Decisiones y Eventos
 
+### [2026-11-23] — Desacoplamiento de Privacidad (Medida 3), Anonimización y Sistema de Importación de Declaraciones Previas (.md / .json)
+- **Anonimización Inmediata en Web:**
+  - Se resetearon a `0.0` los saldos iniciales por defecto (`DEFAULT_BALANCES_2026`) en `web/src/lib/storage.ts` para que ningún visitante de la app web pública en GitHub Pages visualice importes personales del autor.
+- **Arquitectura de Memoria Fiscal Privada (Medida 3):**
+  - Se creó el directorio protegido `data/private/` (incluido en `.gitignore`) con `balances.json` y `tax_balance_tracker_2026.md` para resguardar los acuses, folios y saldos reales de Lenin Meza en su entorno local privado.
+  - Se sanitizó `wiki/08_tax_balance_tracker_2026.md` como una plantilla genérica con RFC ilustrativo `XAXX010101000`.
+  - El script CLI `scripts/procesar_cfdi_mes.py` se actualizó para cargar dinámicamente `data/private/balances.json` si existe, permitiendo la automatización sin subir datos privados al repositorio.
+- **Módulo de Importación y Arrastre Automático de Saldos (`balanceImporter.ts`):**
+  - Soporte de subida directa de reportes Markdown previos (`Declaracion_Fiscal_YYYY_MM.md`) o perfiles JSON (`sat_perfil_fiscal.json`).
+  - Extracción inteligente del acumulado anual:
+    - Ingresos acumulados del periodo anterior → Ingresos previos.
+    - Deducciones acumuladas del periodo anterior → Deducciones previas.
+    - Retenciones acumuladas de ISR → Retenciones previas.
+    - Pagos provisionales + ISR a pagar del mes → Pagos provisionales previos.
+    - Saldo a favor de IVA remanente → Saldo a favor acreditable para el siguiente mes.
+- **Controles de Exportación y Borrado Seguro en UI:**
+  - Botón de exportación JSON para respaldo y migración entre equipos.
+  - Botón de borrado seguro con confirmación para limpiar `localStorage`.
+  - Notificaciones reactivas y banner de garantía de privacidad 100% client-side.
+- **Suite de Pruebas:**
+  - 13 pruebas automatizadas pasando con éxito en Vitest (`balanceImporter.test.ts`, `remote_health.test.ts`, `user_journey.feature.test.tsx`).
+
+
 ### [2026-10-15] — Reestructuración Modular de la LLM Wiki y Protocolo de Agentes
 - **Ubicación de Memoria:**
   - Se estableció de forma definitiva y obligatoria el directorio `wiki/` como el contenedor de la memoria viva y documentación del repositorio (sustituyendo cualquier uso de `.memory/`).
@@ -128,3 +151,28 @@ Registro cronológico de decisiones arquitectónicas, aprendizajes técnicos y r
   - **Configuración Global MCP:** Actualización de `mcp_config.json` para ejecutar el puente dinámico persistente, garantizando que Chrome pida autorización una sola vez al inicio de la sesión.
   - **Regla Global de Antigravity IDE:** Establecimiento de la directiva mandatoria `browser_cdp_persistent_bridge.md` en `C:\Users\lenin\.gemini\config\rules\` que prohíbe terminantemente la creación de conexiones efímeras en cualquier proyecto donde se interactúe con el navegador.
   - **Plantilla de Prompt Universal:** Generación e integración en `wiki/09_telemetry_and_indexing.md` del prompt estandarizado para iniciar sesiones de navegación seguras y persistentes en cualquier repositorio.
+
+### [2026-11-23] — Integración y Sincronización Canónica con Gemini Notebook
+- **Conexión Bidireccional de Conocimiento:**
+  - Registro oficial del cuaderno `SAT Fiscal Toolkit` (`https://notebook.google.com/notebook/435c9e9d-043d-4be8-b175-2f179b116dbd`, UUID `435c9e9d-043d-4be8-b175-2f179b116dbd`) en la biblioteca local del servidor MCP `@arlinamid/notebooklm-mcp` bajo el identificador `sat-fiscal-toolkit`.
+  - Creación del script de compilación y sincronización atómica `scripts/sync-wiki-to-notebook.mjs`, que agrupa ordenadamente la LLM Wiki, `AGENTS.md` y `README.md` en una única fuente canónica: `SAT-FISCAL-TOOLKIT-LLM-WIKI-MASTER.md`.
+  - Prevención estricta de fragmentación: uso mandatorio del parámetro `type: "text"` en llamadas RPC (`add_source`) y reemplazo/limpieza de snapshots anteriores (`delete_source`) para mantener el cuaderno libre de duplicados y fuentes huérfanas.
+  - Creación de `scripts/purge-failed-notebook-sources.mjs` y configuración de scripts en `package.json` (`npm run wiki:sync-notebook`, `npm run wiki:sync-notebook:if-changed`).
+  - Compatibilidad híbrida Windows / WSL2: el script detecta el entorno WSL2 y canaliza la ejecución hacia Node.js de Windows para reutilizar automáticamente el perfil autenticado de Chrome en `AppData/Local/notebooklm-mcp/Data`.
+- **Regla Estricta en AGENTS.md:**
+  - Se formalizó la regla 6 en `AGENTS.md` exigiendo la sincronización obligatoria post-push mediante `npm run wiki:sync-notebook:if-changed` en cada tarea que altere la memoria o documentación técnica.
+
+### [2026-11-23] — Declaración Fiscal Oficial de Octubre 2026 y Actualización de Arrastres
+- **Presentación Oficial SAT:**
+  - Declaración provisional y definitiva de impuestos federales para Octubre 2026 presentada con éxito vía Internet.
+  - **Número de Operación SAT:** `261600302404` (Fecha/Hora: `23/11/2026 21:25`).
+  - **Resultado de la Declaración:**
+    - ISR Actividad Empresarial y Profesional a pagar: **$0 MXN**.
+    - Impuesto al Valor Agregado (IVA) a pagar: **$0 MXN**.
+    - Saldo a favor de IVA generado en Octubre: **$1,217.50 MXN** ($1,218.00 redondeado en portal).
+    - Saldo a favor de IVA total acumulado arrastrable a Noviembre: **$7,117.50 MXN** ($5,900.00 acumulado anterior + $1,217.50 de Octubre).
+  - Respaldo del acuse PDF y transcripción Markdown en `data/outputs/2026/10/`.
+- **Actualización de Motores y Balances:**
+  - `wiki/08_tax_balance_tracker_2026.md` actualizado con el número de operación y los parámetros de arranque para Noviembre 2026.
+  - `scripts/procesar_cfdi_mes.py` actualizado con el diccionario acumulado para el Mes 11 (`prev_income: 116395.0, prev_deductions: 105666.0, prev_vat_favorable: 7118.0`).
+  - `web/src/lib/storage.ts` sincronizado con los saldos acumulados oficiales vigentes.

@@ -7,6 +7,7 @@ y regenerar los papeles de trabajo fiscales.
 """
 
 import argparse
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -145,24 +146,23 @@ def procesar_mes(
     return output_file_en
 
 
-HISTORICAL_BALANCES_2026 = {
-    # Mes 9 (Septiembre): Acumulados de Ene-Ago
-    9: {
-        "prev_income": 110361.00,
-        "prev_deductions": 88173.00,
-        "prev_ret_isr": 8623.00,
-        "prev_payments": 592.00,
-        "prev_vat_favorable": 5326.00,
-    },
-    # Mes 10 (Octubre): Acumulados de Ene-Sep (tras presentación oficial con Acuse 262440271315)
-    10: {
-        "prev_income": 113378.00,
-        "prev_deductions": 94781.00,
-        "prev_ret_isr": 8623.00,
-        "prev_payments": 592.00,
-        "prev_vat_favorable": 5900.00,
-    },
-}
+def load_private_balances(root: Path) -> dict:
+    """
+    Carga los saldos acumulados privados del archivo local 'data/private/balances.json' si existe.
+    Garantiza privacidad total en repositorios públicos.
+    """
+    private_file = root / "data" / "private" / "balances.json"
+    if private_file.exists():
+        try:
+            with open(private_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return {int(k): v for k, v in data.get("balances", {}).items()}
+        except Exception as e:
+            print(f"⚠️ No se pudo leer {private_file}: {e}")
+    return {}
+
+
+HISTORICAL_BALANCES_2026 = load_private_balances(project_root)
 
 
 def main():
