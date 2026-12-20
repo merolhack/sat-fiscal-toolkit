@@ -28,7 +28,7 @@ from src.tax_calculator import (
 from src.report_generator import generate_monthly_declaration_markdown
 
 
-def process_dataset(dataset_name: str, data_dir: Path) -> tuple:
+def process_dataset(dataset_name: str, data_dir: Path, year: str = None, month: int = None) -> tuple:
     """
     Descomprime ZIPs, parsea XMLs y el reporte oficial Resultados.pdf.
     """
@@ -55,7 +55,7 @@ def process_dataset(dataset_name: str, data_dir: Path) -> tuple:
         print(f"   ⚠️ No se encontró PDF en {summary_dir}. Se procesa solo con XMLs.")
 
     recon = reconcile_dataset(pdf_invoices, xml_invoices)
-    analysis = analyze_invoices_by_flow(xml_invoices, recon["pdf_map"])
+    analysis = analyze_invoices_by_flow(xml_invoices, recon["pdf_map"], year=year, month=month)
 
     return recon, analysis
 
@@ -88,11 +88,11 @@ def procesar_mes(
 
     # 1. Facturas emitidas (Ingresos)
     print("\n--- 1. FACTURAS EMITIDAS (INGRESOS COBRADOS) ---")
-    issued_recon, issued_analysis = process_dataset("issued", issued_dir)
+    issued_recon, issued_analysis = process_dataset("issued", issued_dir, year=year, month=month_int)
 
     # 2. Facturas recibidas (Gastos / Deducciones)
     print("\n--- 2. FACTURAS RECIBIDAS (GASTOS Y DEDUCCIONES) ---")
-    received_recon, received_analysis = process_dataset("received", received_dir)
+    received_recon, received_analysis = process_dataset("received", received_dir, year=year, month=month_int)
 
     # 3. Determinación de Impuestos Acumulativos
     print("\n--- 3. DETERMINACIÓN FISCAL ACUMULADA (ISR ART. 106 & IVA) ---")
@@ -123,16 +123,25 @@ def procesar_mes(
     )
     shutil.copyfile(output_file_en, output_file_es)
 
+    month_names_es = {
+        1: ("Enero", "Ene"), 2: ("Febrero", "Feb"), 3: ("Marzo", "Mar"),
+        4: ("Abril", "Abr"), 5: ("Mayo", "May"), 6: ("Junio", "Jun"),
+        7: ("Julio", "Jul"), 8: ("Agosto", "Ago"), 9: ("Septiembre", "Sep"),
+        10: ("Octubre", "Oct"), 11: ("Noviembre", "Nov"), 12: ("Diciembre", "Dic"),
+    }
+    m_name_es, m_abbr_es = month_names_es.get(month_int, (f"Mes {month_str}", f"M{month_str}"))
+    cum_range = f"Ene-{m_abbr_es}"
+
     print("\n✅ PROCESAMIENTO FISCAL COMPLETADO")
-    print(f"   • Ingresos cobrados en el mes (PUE):         ${tax_summary['current_income']:,.2f} MXN")
-    print(f"   • Total Ingresos Acumulados (Ene-Sep):       ${tax_summary['cum_income']:,.2f} MXN")
+    print(f"   • Ingresos cobrados en el mes (PUE/CRP):     ${tax_summary['current_income']:,.2f} MXN")
+    print(f"   • Total Ingresos Acumulados ({cum_range}):     ${tax_summary['cum_income']:,.2f} MXN")
     print(f"   • Deducciones autorizadas depuradas del mes: ${tax_summary['current_authorized_deductions']:,.2f} MXN")
-    print(f"   • Gastos Personales / No deducibles (Sep):   ${tax_summary['non_deductible_subtotal']:,.2f} MXN")
-    print(f"   • Total Deducciones Acumuladas (Ene-Sep):    ${tax_summary['cum_deductions']:,.2f} MXN")
-    print(f"   • Base Gravable Acumulada ISR (9 meses):     ${tax_summary['cum_taxable_base']:,.2f} MXN")
+    print(f"   • Gastos Personales / No deducibles ({m_abbr_es}):   ${tax_summary['non_deductible_subtotal']:,.2f} MXN")
+    print(f"   • Total Deducciones Acumuladas ({cum_range}):  ${tax_summary['cum_deductions']:,.2f} MXN")
+    print(f"   • Base Gravable Acumulada ISR ({month_int} meses):    ${tax_summary['cum_taxable_base']:,.2f} MXN")
     print(f"   • Impuesto Determinado Art. 106:             ${tax_summary['determined_isr']:,.2f} MXN")
     print(f"   • Total Acreditamientos ISR (Ret + Pagos):   ${tax_summary['total_isr_credits']:,.2f} MXN")
-    print(f"   • ISR PROVISIONAL A PAGAR (Septiembre):      ${tax_summary['isr_to_pay']:,.2f} MXN")
+    print(f"   • ISR PROVISIONAL A PAGAR ({m_name_es}):     ${tax_summary['isr_to_pay']:,.2f} MXN")
     print(f"   • IVA Causado (Cobrado al 16%):              ${tax_summary['output_vat']:,.2f} MXN")
     print(f"   • IVA Acreditable (Gastos autorizados):      ${tax_summary['creditable_vat']:,.2f} MXN")
     print(f"   • Saldo a Favor de IVA generado en el mes:   ${tax_summary['monthly_vat_favorable_balance']:,.2f} MXN")

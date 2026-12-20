@@ -35,7 +35,27 @@ def generate_monthly_declaration_markdown(
         "11": "November",
         "12": "December",
     }
-    month_name = month_names.get(month, f"Month {month}")
+    month_names_es = {
+        "01": ("Enero", "Ene"),
+        "02": ("Febrero", "Feb"),
+        "03": ("Marzo", "Mar"),
+        "04": ("Abril", "Abr"),
+        "05": ("Mayo", "May"),
+        "06": ("Junio", "Jun"),
+        "07": ("Julio", "Jul"),
+        "08": ("Agosto", "Ago"),
+        "09": ("Septiembre", "Sep"),
+        "10": ("Octubre", "Oct"),
+        "11": ("Noviembre", "Nov"),
+        "12": ("Diciembre", "Dic"),
+    }
+    month_int = int(month)
+    month_str = f"{month_int:02d}"
+    month_name = month_names.get(month_str, f"Month {month_str}")
+    month_name_es, month_abbr_es = month_names_es.get(month_str, (f"Mes {month_str}", f"M{month_str}"))
+    prev_abbr_es = month_names_es.get(f"{month_int - 1:02d}", ("", ""))[1]
+    prev_range_es = f"Ene-{prev_abbr_es}" if month_int > 1 else "Previo"
+    months_label = f"{month_int} {'mes' if month_int == 1 else 'meses'}"
     gen_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     bracket = summary["isr_bracket_info"]
@@ -53,26 +73,26 @@ def generate_monthly_declaration_markdown(
     md.append("")
     md.append("| Fiscal Concept (SAT Portal Field) | Calculation Rule | Amount (MXN) |")
     md.append("| :--- | :--- | :--- |")
-    md.append(f"| **Previous Income (Ingresos anteriores Ene-Ago)** | Historical collected income | ${summary['previous_income']:,.2f} |")
-    md.append(f"| **Current Month Income (Ingresos del mes de Sep)** | Invoices `PUE` collected | ${summary['current_income']:,.2f} |")
+    md.append(f"| **Previous Income (Ingresos anteriores {prev_range_es})** | Historical collected income | ${summary['previous_income']:,.2f} |")
+    md.append(f"| **Current Month Income (Ingresos del mes de {month_abbr_es})** | Invoices `PUE` collected | ${summary['current_income']:,.2f} |")
     md.append(f"| **Total Cumulative Gross Income (Total Ingresos Acumulados)** | `Ingresos anteriores + Ingresos del mes` | **${summary['cum_income']:,.2f}** |")
-    md.append(f"| **Previous Deductions (Deducciones anteriores Ene-Ago)** | Historical authorized deductions | ${summary['previous_deductions']:,.2f} |")
-    md.append(f"| **Current Authorized Deductions (Deducciones del mes)** | Depurated business expenses `PUE` | ${summary['current_authorized_deductions']:,.2f} |")
+    md.append(f"| **Previous Deductions (Deducciones anteriores {prev_range_es})** | Historical authorized deductions | ${summary['previous_deductions']:,.2f} |")
+    md.append(f"| **Current Authorized Deductions (Deducciones del mes)** | Depurated business expenses `PUE` / `CRP` | ${summary['current_authorized_deductions']:,.2f} |")
     md.append(f"| **Total Cumulative Deductions (Deducciones Acumuladas)** | `Deducciones anteriores + Deducciones del mes` | **${summary['cum_deductions']:,.2f}** |")
-    md.append(f"| **Cumulative Taxable Base (Base Gravable a 9 meses)** | `Ingresos Acumulados - Deducciones Acumuladas` | **${summary['cum_taxable_base']:,.2f}** |")
-    md.append(f"| **Lower Limit (Límite inferior tarifa Art. 106)** | Rango 2 tarifa 9 meses | ${bracket.get('cum_lower', 0.0):,.2f} |")
+    md.append(f"| **Cumulative Taxable Base (Base Gravable a {months_label})** | `Ingresos Acumulados - Deducciones Acumuladas` | **${summary['cum_taxable_base']:,.2f}** |")
+    md.append(f"| **Lower Limit (Límite inferior tarifa Art. 106)** | Tarifa acumulada {months_label} | ${bracket.get('cum_lower', 0.0):,.2f} |")
     md.append(f"| **Excess over Lower Limit (Excedente sobre límite)** | `Base - Límite inferior` | ${bracket.get('excess', 0.0):,.2f} |")
     md.append(f"| **Marginal Tax Rate (Tasa sobre excedente)** | Tarifa Art. 106 | {bracket.get('rate', 0.0) * 100:.2f}% |")
     md.append(f"| **Marginal Tax (Impuesto marginal)** | `Excedente × Tasa` | ${bracket.get('excess', 0.0) * bracket.get('rate', 0.0):,.2f} |")
-    md.append(f"| **Accumulated Fixed Quota (Cuota fija acumulada)** | Cuota fija tarifa 9 meses | ${bracket.get('cum_fixed', 0.0):,.2f} |")
+    md.append(f"| **Accumulated Fixed Quota (Cuota fija acumulada)** | Cuota fija tarifa {months_label} | ${bracket.get('cum_fixed', 0.0):,.2f} |")
     md.append(f"| **Determined Tax (Impuesto determinado)** | `Cuota fija + Impuesto marginal` | **${summary['determined_isr']:,.2f}** |")
     md.append(f"| **Accumulated Withheld ISR (Retenciones de ISR anteriores)** | Retenciones de terceros acumuladas | -${summary['cum_withheld_isr']:,.2f} |")
     md.append(f"| **Previous Provisional Payments (Pagos provisionales efectuados)** | Pagos de ISR realizados en el año | -${summary['previous_provisional_payments']:,.2f} |")
     md.append(f"| **Total Credits Available (Total acreditamientos acumulados)** | `Retenciones + Pagos provisionales` | **${summary['total_isr_credits']:,.2f}** |")
     md.append("| :--- | :--- | :--- |")
-    md.append(f"| 🟢 **NET PROVISIONAL ISR TO PAY (ISR a Cargo en Septiembre)** | `Impuesto determinado - Acreditamientos` | **${summary['isr_to_pay']:,.2f} MXN** |")
+    md.append(f"| 🟢 **NET PROVISIONAL ISR TO PAY (ISR a Cargo en {month_name_es})** | `Impuesto determinado - Acreditamientos` | **${summary['isr_to_pay']:,.2f} MXN** |")
     md.append("")
-    md.append(f"> 💡 **ISR Balance Note:** Because accumulated tax credits (${summary['total_isr_credits']:,.2f}) exceed the determined tax (${summary['determined_isr']:,.2f}), the provisional ISR payable for September is **$0.00 MXN** (excess credit buffer: ${abs(summary['net_isr_balance']):,.2f} MXN).")
+    md.append(f"> 💡 **ISR Balance Note:** Because accumulated tax credits (${summary['total_isr_credits']:,.2f}) exceed the determined tax (${summary['determined_isr']:,.2f}), the provisional ISR payable for {month_name} is **$0.00 MXN** (excess credit buffer: ${abs(summary['net_isr_balance']):,.2f} MXN).")
     md.append("")
     md.append("---")
     md.append("")
@@ -85,12 +105,12 @@ def generate_monthly_declaration_markdown(
     md.append(f"| **Creditable VAT (IVA Acreditable al 16% Pagado)** | 16% VAT on authorized business expenses | **${summary['creditable_vat']:,.2f}** |")
     md.append(f"| **Withheld VAT (IVA Retenido por terceros)** | VAT withholdings | ${summary['current_withheld_vat']:,.2f} |")
     md.append("| :--- | :--- | :--- |")
-    md.append(f"| 🟢 **Net VAT Favorable Balance of the Month (Saldo a Favor de Sep)** | `Creditable VAT - Output VAT` | **${summary['monthly_vat_favorable_balance']:,.2f}** |")
-    md.append(f"| 🏦 **Previous Favorable VAT Credit (Saldo a Favor Ene-Ago)** | Saldo a favor acumulado de meses anteriores | **${summary['previous_vat_favorable_balance']:,.2f}** |")
+    md.append(f"| 🟢 **Net VAT Favorable Balance of the Month (Saldo a Favor de {month_abbr_es})** | `Creditable VAT - Output VAT` | **${summary['monthly_vat_favorable_balance']:,.2f}** |")
+    md.append(f"| 🏦 **Previous Favorable VAT Credit (Saldo a Favor {prev_range_es})** | Saldo a favor acumulado de meses anteriores | **${summary['previous_vat_favorable_balance']:,.2f}** |")
     md.append("| :--- | :--- | :--- |")
     md.append(f"| 💎 **TOTAL ACCUMULATED VAT CREDIT AVAILABLE TO CARRY FORWARD** | `Saldo anterior + Saldo del mes` | **${summary['total_accumulated_vat_favorable']:,.2f} MXN** |")
     md.append("")
-    md.append(f"> 📌 **VAT Result:** In September 2026, **VAT to Pay is $0.00 MXN**. The accumulated favorable balance to apply against future liabilities rises to **${summary['total_accumulated_vat_favorable']:,.2f} MXN** (or **$6,185.28 MXN** if including general unclassified reserves).")
+    md.append(f"> 📌 **VAT Result:** In {month_name} {year}, **VAT to Pay is $0.00 MXN**. The accumulated favorable balance to apply against future liabilities rises to **${summary['total_accumulated_vat_favorable']:,.2f} MXN**.")
     md.append("")
     md.append("---")
     md.append("")
@@ -171,7 +191,8 @@ def generate_monthly_declaration_markdown(
     md.append(f"- Records in `Resultados.pdf`: {received_recon['total_pdf']}")
     md.append(f"- XMLs in bulk package: {received_recon['total_xml']}")
     md.append(f"- Matching UUIDs: {received_recon['matching_count']}")
-    md.append(f"- `PUE` Authorized Deductions: {len(received_data['pue_deductible_list'])} (Subtotal: ${summary['current_authorized_deductions']:,.2f})")
+    crp_count = len(received_data.get("crp_deductible_list", []))
+    md.append(f"- `PUE` / `CRP` Authorized Deductions: {len(received_data['pue_deductible_list'])} (incl. {crp_count} paid via CRP in {month_name}; Subtotal: ${summary['current_authorized_deductions']:,.2f})")
     md.append(f"- `PUE` Non-Deductible / Personal: {len(received_data['pue_non_deductible_list'])} (Subtotal: ${summary['non_deductible_subtotal']:,.2f})")
     md.append(f"- `PPD` Deferred Invoices: {len(received_data['ppd_list'])}")
     md.append(f"- Payment Complements (CRP Tipo P): {len(received_data['payments_list'])}")
@@ -184,11 +205,12 @@ def generate_monthly_declaration_markdown(
     md.append("")
     md.append("## 📑 6. Detailed Schedule of Authorized Deductions (PUE)")
     md.append("")
-    md.append("| Date | Vendor RFC | Vendor Name | Subtotal (MXN) | VAT 16% (MXN) | Total (MXN) | UUID |")
-    md.append("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
+    md.append("| Date | Source | Vendor RFC | Vendor Name | Subtotal (MXN) | VAT 16% (MXN) | Total (MXN) | UUID |")
+    md.append("| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
     for inv in sorted(received_data["pue_deductible_list"], key=lambda x: x.get("date", "")):
+        source = inv.get("flow_source", "PUE")
         md.append(
-            f"| {inv.get('date', '')[:10]} | `{inv.get('issuer_rfc')}` | {inv.get('issuer_name')} | ${inv.get('subtotal', 0.0):,.2f} | ${inv.get('vat_16', 0.0):,.2f} | ${inv.get('total', 0.0):,.2f} | `{inv.get('uuid')}` |"
+            f"| {inv.get('date', '')[:10]} | {source} | `{inv.get('issuer_rfc')}` | {inv.get('issuer_name')} | ${inv.get('subtotal', 0.0):,.2f} | ${inv.get('vat_16', 0.0):,.2f} | ${inv.get('total', 0.0):,.2f} | `{inv.get('uuid')}` |"
         )
 
     if received_data["ppd_list"]:
@@ -197,11 +219,12 @@ def generate_monthly_declaration_markdown(
         md.append("")
         md.append("## ⏳ 7. Deferred Invoices Pending Payment Complement (PPD)")
         md.append("")
-        md.append("| Date | Vendor RFC | Vendor Name | Total (MXN) | UUID |")
-        md.append("| :--- | :--- | :--- | :--- | :--- |")
+        md.append("| Date | Vendor RFC | Vendor Name | Total (MXN) | Status | UUID |")
+        md.append("| :--- | :--- | :--- | :--- | :--- | :--- |")
         for inv in sorted(received_data["ppd_list"], key=lambda x: x.get("date", "")):
+            status_str = f"Paid via CRP ({inv.get('crp_payment_date', '')})" if inv.get("paid_via_crp") else "Pending CRP"
             md.append(
-                f"| {inv.get('date', '')[:10]} | `{inv.get('issuer_rfc')}` | {inv.get('issuer_name')} | ${inv.get('total', 0.0):,.2f} | `{inv.get('uuid')}` |"
+                f"| {inv.get('date', '')[:10]} | `{inv.get('issuer_rfc')}` | {inv.get('issuer_name')} | ${inv.get('total', 0.0):,.2f} | {status_str} | `{inv.get('uuid')}` |"
             )
 
     md.append("")

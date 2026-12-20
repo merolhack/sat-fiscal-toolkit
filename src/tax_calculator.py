@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 # Known non-deductible / personal expense RFCs
 NON_DEDUCTIBLE_RFCS: Dict[str, str] = {
     "NWM9709244W4": "Supermercado y despensa personal (Wal Mart)",
+    "TSO991022PB6": "Supermercado y despensa personal (Tiendas Soriana)",
     "CCO8605231N4": "Tienda de conveniencia / Bebidas y botanas (OXXO)",
     "RAD161031RK1": "Restaurante y consumo personal de alimentos (Restaurantes ADMX)",
     "CHC921006BM7": "Alimentos y abarrotes personales (Cremería Coronel)",
@@ -56,7 +57,7 @@ def evaluate_expense_deductibility(invoice: Dict[str, Any]) -> Tuple[bool, str]:
 
     # Rule 3: Heuristic name matching
     name_lower = issuer_name.lower()
-    if any(k in name_lower for k in ("wal mart", "walmart", "oxxo", "restaurante", "cremeria", "abarrotes")):
+    if any(k in name_lower for k in ("wal mart", "walmart", "soriana", "oxxo", "restaurante", "cremeria", "abarrotes")):
         return False, f"Proveedor catalogado como gasto personal/despensa ({issuer_name})"
 
     return True, "Deducción autorizada indispensable para la actividad profesional"
@@ -92,12 +93,17 @@ def reconcile_dataset(
 def analyze_invoices_by_flow(
     xml_invoices: List[Dict[str, Any]],
     pdf_map: Dict[str, Any],
+    year: Optional[str] = None,
+    month: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Segregates invoices by payment method, type, deductibility, and aggregates vendor totals.
+    When year and month are provided, PPD invoices paid via a CRP (Tipo P) with FechaPago
+    falling in that period are automatically included under cash-flow rules.
     """
     pue_deductible_list: List[Dict[str, Any]] = []
     pue_non_deductible_list: List[Dict[str, Any]] = []
+    crp_deductible_list: List[Dict[str, Any]] = []
     ppd_list: List[Dict[str, Any]] = []
     payments_list: List[Dict[str, Any]] = []
     credit_notes: List[Dict[str, Any]] = []
@@ -187,9 +193,68 @@ def analyze_invoices_by_flow(
                 subtotal_ppd += inv.get("subtotal", 0.0)
                 total_ppd += inv.get("total", 0.0)
 
+    # Cash-flow CRP resolution: include PPD invoices paid via CRP (Tipo P) in the target period
+    if year and month:
+        target_prefix = f"{year}-{int(month):02d}"
+        ppd_by_uuid = {inv["uuid"]: inv for inv in ppd_list}
+        for crp in payments_list:
+            for rp in crp.get("related_payments", []):
+                pdate = rp.get("payment_date", "")
+                if not pdate.startswith(target_prefix):
+                    continue
+                rel_uuid = rp.get("related_uuid", "").upper()
+                ppd_inv = ppd_by_uuid.get(rel_uuid)
+                if not ppd_inv or ppd_inv.get("total", 0.0) <= 0.0:
+                    continue
+                if ppd_inv.get("paid_via_crp"):
+                    continue
+
+                is_deductible, reason = evaluate_expense_deductibility(ppd_inv)
+                ppd_inv["paid_via_crp"] = True
+                ppd_inv["crp_payment_date"] = pdate[:10]
+                ppd_inv["crp_uuid"] = crp.get("uuid", "")
+                ppd_inv["is_deductible"] = is_deductible
+                ppd_inv["deductibility_reason"] = reason
+
+                if not is_deductible:
+                    continue
+
+                paid_amt = rp.get("amount_paid", 0.0)
+                ratio = min(1.0, paid_amt / ppd_inv["total"]) if paid_amt > 0.0 else 1.0
+                eff_sub = round(ppd_inv.get("subtotal", 0.0) * ratio, 2)
+                eff_vat = round(ppd_inv.get("vat_16", 0.0) * ratio, 2)
+                eff_ret_isr = round(ppd_inv.get("ret_isr", 0.0) * ratio, 2)
+                eff_ret_vat = round(ppd_inv.get("ret_vat", 0.0) * ratio, 2)
+                eff_total = round(ppd_inv.get("total", 0.0) * ratio, 2)
+
+                entry = dict(ppd_inv)
+                entry["subtotal"] = eff_sub
+                entry["vat_16"] = eff_vat
+                entry["ret_isr"] = eff_ret_isr
+                entry["ret_vat"] = eff_ret_vat
+                entry["total"] = eff_total
+                entry["flow_source"] = f"CRP {pdate[:10]}"
+
+                crp_deductible_list.append(entry)
+                pue_deductible_list.append(entry)
+                subtotal_pue_deductible += eff_sub
+                vat_16_pue_deductible += eff_vat
+                ret_isr_pue_deductible += eff_ret_isr
+                ret_vat_pue_deductible += eff_ret_vat
+                total_pue_deductible += eff_total
+
+                rfc = ppd_inv.get("issuer_rfc") or ppd_inv.get("receiver_rfc") or "UNKNOWN"
+                name = ppd_inv.get("issuer_name") or ppd_inv.get("receiver_name") or ""
+                deductible_vendors[rfc]["name"] = name
+                deductible_vendors[rfc]["total"] += eff_total
+                deductible_vendors[rfc]["subtotal"] += eff_sub
+                deductible_vendors[rfc]["vat"] += eff_vat
+                deductible_vendors[rfc]["count"] += 1
+
     return {
         "pue_deductible_list": pue_deductible_list,
         "pue_non_deductible_list": pue_non_deductible_list,
+        "crp_deductible_list": crp_deductible_list,
         "ppd_list": ppd_list,
         "payments_list": payments_list,
         "credit_notes": credit_notes,

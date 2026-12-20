@@ -6,6 +6,20 @@ Registro cronológico de decisiones arquitectónicas, aprendizajes técnicos y r
 
 ## 📅 Historial de Decisiones y Eventos
 
+### [2026-12-20] — Soporte Automático de Flujo de Efectivo para CRPs (`Tipo P`), Etiquetas Dinámicas y `ClaveProdServ`
+- **Corrección de Bug en `src/cfdi_parser.py`:**
+  - Anteriormente, `parse_cfdi_xml` almacenaba en `concepts` únicamente el atributo `Descripcion` truncado a los primeros 3 conceptos (`concepts[:3]`), omitiendo `ClaveProdServ`.
+  - Como consecuencia, la Regla 2 de `evaluate_expense_deductibility` en `src/tax_calculator.py` (`NON_DEDUCTIBLE_CPS_PREFIXES`: `50`, `901015`, `5310`, `5311`, `4922`) no llegaba a activarse en la práctica.
+  - Se corrigió el parser para devolver la lista completa de conceptos en formato `"{ClaveProdServ}: {Descripcion}"`.
+  - También se añadió la captura de `FechaPago` (`payment_date`) desde los nodos `<pago20:Pago>` / `<pago10:Pago>` en cada entrada de `related_payments`.
+- **Resolución Automática de CRPs en Flujo de Efectivo (`src/tax_calculator.py`):**
+  - `analyze_invoices_by_flow` acepta ahora `year` y `month` opcionales. Cuando se especifican, las facturas `PPD` cubiertas por un Complemento de Pago (`Tipo P`) cuya `FechaPago` corresponda al periodo objetivo se evalúan en deducibilidad y se incorporan automáticamente (de forma proporcional al `ImpPagado`), excluyendo pagos cuya `FechaPago` pertenezca a otros meses.
+- **Ampliación de Catálogo No Deducible (`src/tax_calculator.py`):**
+  - Se agregó el RFC `TSO991022PB6` (Tiendas Soriana) a `NON_DEDUCTIBLE_RFCS` y la palabra clave `"soriana"` a la heurística de nombres de proveedor.
+- **Etiquetas Dinámicas (`src/report_generator.py` y `scripts/procesar_cfdi_mes.py`):**
+  - Se reemplazaron las referencias estáticas de septiembre (`Ene-Ago`, `Sep`, `9 meses`, `Septiembre`) por etiquetas dinámicas derivadas del periodo procesado y se añadió la columna `Source` (`PUE` / `CRP YYYY-MM-DD`) en el desglose de deducciones autorizadas y el estado `Paid via CRP` en la tabla de `PPD`.
+- **Validación:** Compilación verificada (`py_compile`) y reprocesamiento mensual exitoso.
+
 ### [2026-11-23] — Desacoplamiento de Privacidad (Medida 3), Anonimización y Sistema de Importación de Declaraciones Previas (.md / .json)
 - **Anonimización Inmediata en Web:**
   - Se resetearon a `0.0` los saldos iniciales por defecto (`DEFAULT_BALANCES_2026`) en `web/src/lib/storage.ts` para que ningún visitante de la app web pública en GitHub Pages visualice importes personales del autor.

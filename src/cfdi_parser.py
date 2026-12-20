@@ -109,23 +109,36 @@ def parse_cfdi_xml(xml_path: Path) -> Dict[str, Any]:
             elif tax in ("002", "IVA"):
                 ret_vat += amount
 
-    # Related payment receipts (Complemento de Pagos)
+    # Related payment receipts (Complemento de Pagos 1.0 / 2.0)
     related_payments: List[Dict[str, Any]] = []
     for elem in root.iter():
         tag = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
-        if tag == "DoctoRelacionado":
-            doc_id = elem.attrib.get("IdDocumento", "").upper()
-            paid = _to_decimal(elem.attrib.get("ImpPagado", "0"))
-            related_payments.append({"related_uuid": doc_id, "amount_paid": paid})
+        if tag == "Pago":
+            payment_date = elem.attrib.get("FechaPago", "")
+            for child in elem.iter():
+                ctag = child.tag.split("}")[-1] if "}" in child.tag else child.tag
+                if ctag == "DoctoRelacionado":
+                    doc_id = child.attrib.get("IdDocumento", "").upper()
+                    paid = _to_decimal(child.attrib.get("ImpPagado", "0"))
+                    related_payments.append({
+                        "related_uuid": doc_id,
+                        "amount_paid": paid,
+                        "payment_date": payment_date,
+                    })
 
-    # Concept descriptions
+    # Concept descriptions with ClaveProdServ prefix (for tax deductibility rules)
     concepts = []
     for elem in root.iter():
         tag = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
         if tag == "Concepto":
-            desc = elem.attrib.get("Descripcion", "")
-            if desc:
-                concepts.append(desc.strip())
+            cps = elem.attrib.get("ClaveProdServ", "").strip()
+            desc = elem.attrib.get("Descripcion", "").strip()
+            if cps and desc:
+                concepts.append(f"{cps}: {desc}")
+            elif cps:
+                concepts.append(cps)
+            elif desc:
+                concepts.append(desc)
 
     return {
         "file": xml_path.name,
@@ -154,7 +167,7 @@ def parse_cfdi_xml(xml_path: Path) -> Dict[str, Any]:
         "ret_isr": ret_isr,
         "ret_vat": ret_vat,
         "related_payments": related_payments,
-        "concepts": concepts[:3],
+        "concepts": concepts,
     }
 
 
