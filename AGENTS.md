@@ -8,11 +8,11 @@ Este documento define las **reglas de interacción obligatorias**, arquitectura 
 
 Todo agente o modelo que opere en este repositorio **DEBE CUMPLIR ESTRICTAMENTE** las siguientes directivas antes y durante cada intervención:
 
-### 1. ⚙️ Uso Obligatorio de `ollama-local` y Alerta de Disponibilidad
-- **Herramienta:** Servidor MCP `ollama-local` (`consultar_modelo_local`).
-- **Delegación:** Para tareas mecánicas, redacción de docstrings, formateo o consultas locales, se debe delegar a `ollama-local`.
-- **Protocolo de Fallo:** Si el servidor `ollama-local` o el modelo local no responde o no está disponible, el agente **DEBE avisar explícitamente al usuario de inmediato** en su respuesta antes de continuar:
-  > ⚠️ **AVISO:** El servidor MCP `ollama-local` no se encuentra disponible o no respondió a la consulta. Se procede con el modelo principal pero se requiere verificar la conexión con Ollama (`http://localhost:11434`).
+### 1. ⚙️ Delegación Local vía `ai-router` (`ollama-local` fail-closed) y Alerta de Disponibilidad
+- **Herramienta principal:** Servidor MCP **`ai-router`** → **`delegar_ia(prompt, task_type="offline", sensitive=True)`** (enruta localmente a **`ollama-local`** / `qwen3:8b-agent`, sin fallback a nube, para prompts ≤ 1.5 KB con datos fiscales/PII o modo offline). El MCP directo `ollama-local` (`consultar_modelo_local`) permanece `disabled: true` por defecto en `mcp_profile.ps1` para ahorrar tokens; solo se habilita bajo demanda con `-Add ollama-local`.
+- **Delegación:** Para tareas mecánicas, redacción de docstrings, formateo o consultas locales sin secretos, usar `ai-router` (`delegar_ia`). Para datos fiscales/PII/secretos, usar **siempre** `sensitive=True` (fail-closed local).
+- **Protocolo de Fallo:** Si ni `ai-router` ni Ollama (`http://127.0.0.1:11434`) responden o están disponibles, el agente **DEBE avisar explícitamente al usuario de inmediato** en su respuesta antes de continuar:
+  > ⚠️ **AVISO:** El enrutador `ai-router` / `ollama-local` no se encuentra disponible o no respondió a la consulta. Se procede con el modelo principal pero se requiere verificar la conexión con Ollama (`http://127.0.0.1:11434`).
 
 ### 2. 🧠 Uso Obligatorio de `codebase-memory`
 - **Herramienta:** Servidor MCP `codebase-memory` (`search_graph`, `trace_path`, `get_code_snippet`, `query_graph`, `get_architecture`, `index_repository`).
